@@ -1,0 +1,63 @@
+/* 两人联机：房主的手机算全部规则，每秒发约 12 次厨房现状；朋友的手机只发“我点了哪里”。
+   牵线用 PeerJS 的免费公共服务，连上以后两台手机直接通话。 */
+const NET=(()=>{
+const VER=2,PRE='egg-teahouse-hmt-',C=CORE;
+let peer=null,conn=null,role='',code='',q=[],acc=0,heard=0,beat=0,seenT=0,ui={},closing=false,wait=0;
+const num=(v,a=-1e6,b=1e6)=>{v=+v;return v>=a&&v<=b?v:0},int=(v,a,b)=>Math.round(num(v,a,b)),up=()=>!!(conn&&conn.open);
+const load=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load'))};document.head.append(s)});
+const send=m=>{if(up())try{conn.send(m)}catch(e){}};
+/* ---- 把厨房现状压成一小包，再还原。还原时每个值都检查，不直接相信对方发来的内容 ---- */
+const r2=v=>Math.round(v*100)/100,itm=i=>i?[i.k,i.cut?1:0,i.d||'']:0;
+const pack=()=>{const G=C.G;return{lv:G.lv,t:r2(G.t),left:r2(G.left),n:[G.coin,G.served,G.missed,G.burnt,G.fires,G.stolen,G.rack,G.dirty,G.over?1:0,G.why=='crack'?1:0],dark:r2(G.dark),wet:G.wet.map(w=>[w.x,w.z]),cat:G.cat?[G.cat.s.id,r2(G.cat.t)]:0,mv:G.mv,ma:r2(G.mvA),k:G.cart?[G.cart.z,r2(G.cart.x),G.cart.d]:0,
+  o:G.orders.map(o=>[o.id,o.d,r2(o.left),r2(o.max),o.vip?1:0]),
+  c:G.ch.map(c=>[r2(c.x),r2(c.z),r2(c.dir),itm(c.h),c.path.length,c.goal?c.goal.id:-1,c.work?c.work.id:-1,r2(Math.max(0,c.slip)),r2(c.mopT||0),c.mv?1:0]),
+  s:G.st.map(s=>[itm(s.it),r2(s.p),s.c?[s.c.in,s.c.s,r2(s.c.t),s.c.d||'']:0,s.sd?r2(s.sd):0,s.sv||1])}};
+const own=(o,k)=>typeof k=='string'&&Object.prototype.hasOwnProperty.call(o,k);
+const unit=i=>{if(!Array.isArray(i))return null;const k=i[0];if(k=='plate')return{k,d:own(C.DISH,i[2])?i[2]:null};if(k=='burnt')return{k};return own(C.ING,k)?{k,cut:!!i[1]}:null};
+const ST=['idle','cook','done','bad','fire'];
+const unpack=m=>{const G=C.G,n=m.n,S=i=>G.st[int(i,-1,99)]||null;
+  G.t=num(m.t);G.left=num(m.left,0,999);['coin','served','missed','burnt','fires','stolen','rack','dirty','over'].forEach((k,i)=>G[k]=int(n[i],0,99999));G.missed=Math.min(G.missed,C.T.lives);G.rack=Math.min(G.rack,9);G.dirty=Math.min(G.dirty,9);G.why=G.over?(n[9]?'crack':'time'):'';G.dark=num(m.dark,0,99);
+  G.wet=m.wet.slice(0,3).map(w=>({x:int(w[0],0,6),z:int(w[1],0,9)}));if(C.G.L.slide&&!!m.mv!=!!G.mv)C.slide();G.mvA=num(m.ma,0,2);G.cart=m.k?{z:int(m.k[0],0,9),x:num(m.k[1],-9,19),d:m.k[2]>0?1:-1,hit:[],vx:G.cart?.vx}:null;G.cat=m.cat&&S(m.cat[0])&&m.cat[0]>=0?{s:S(m.cat[0]),t:num(m.cat[1],0,99)}:null;
+  G.orders=m.o.slice(0,4).filter(o=>own(C.DISH,o[1])).map(o=>({id:int(o[0],0,9999),d:o[1],left:num(o[2],0,999),max:num(o[3],1,999)||1,vip:!!o[4]}));
+  m.c.slice(0,2).forEach((v,i)=>{const c=G.ch[i];c.tx=num(v[0],0,6);c.tz=num(v[1],0,9);if(c.fresh===undefined||Math.hypot(c.tx-c.x,c.tz-c.z)>2.5){c.x=c.tx;c.z=c.tz;c.fresh=1}c.dir=num(v[2],-9,9);c.h=unit(v[3]);c.path=Array(int(v[4],0,60)).fill(0);c.goal=v[5]>=0?S(v[5]):null;c.work=v[6]>=0?S(v[6]):null;c.slip=num(v[7],0,9);c.mopT=num(v[8],0,9);c.mv=!!v[9]});
+  m.s.slice(0,G.st.length).forEach((v,i)=>{const s=G.st[i];s.it=unit(v[0]);s.p=num(v[1],0,2);s.sd=num(v[3],0,1);s.sv=v[4]<0?-1:1;if(s.c&&v[2]){const z=v[2],c=s.c;c.in=z[0].filter(k=>k=='x'||own(C.ING,k)).slice(0,3);c.s=ST.includes(z[1])?z[1]:'idle';c.t=num(z[2],-999,999);c.d=own(C.DISH,z[3])?z[3]:null;if((c.s=='cook'||c.s=='done')&&!c.d)c.s='idle'}})};
+/* 事件里的台子和蛋只发编号 */
+const ev=(e,d)=>{if(role=='host'&&up()&&(q.length<59||e=='end'))q.push([e,d.s?d.s.id:-1,d.c?d.c.i:-1,d.w?[d.w.x,d.w.z]:0,d.k||'',d.d||'',d.v||0,d.t||'',d.vip?1:0])};
+const unev=a=>{const G=C.G,s=G.st[int(a[1],-1,99)],d={s:a[1]>=0?s:undefined,c:a[2]>=0?G.ch[int(a[2],0,1)]:undefined,w:a[3]?{x:int(a[3][0],0,6),z:int(a[3][1],0,9)}:undefined,k:String(a[4]),d:own(C.DISH,a[5])?a[5]:undefined,v:int(a[6],0,9999),t:String(a[7]).slice(0,20),vip:!!a[8]};
+  const need={say:'c',slip:'c',bump:'c',mopped:'c',wet:'w'}[a[0]]||(['order','miss','ring','sway','end','dark','light','washed','dirty'].includes(a[0])?'':'s');if((need&&!d[need])||(a[0]=='serve'&&!d.d)||(a[0]=='order'&&!d.d))return;ui.fx(String(a[0]),d)};
+/* ---- 收到消息 ---- */
+function hostGot(m){const G=C.G,c=G&&G.ch[1];if(m.t=='hi'){if(m.v!==VER){send({t:'old'});return}ui.joined()}
+  else if(m.t=='pause')ui.pause(1);else if(m.t=='go')ui.resume(1);
+  else if(!c||!ui.running())return;
+  else if(m.t=='st'){const s=G.st[int(m.i,0,99)];if(s)C.goStation(c,s)}
+  else if(m.t=='fl'){const x=int(m.x,0,6),z=int(m.z,0,9);if(C.floor(x,z))C.goFloor(c,x,z)}
+  else if(m.t=='cat')C.shoo();
+  else if(m.t=='mv'){c.vx=Math.sign(num(m.x,-9,9));c.vz=Math.sign(num(m.z,-9,9))}}
+function guestGot(m){if(m.t=='old')return fail('你们俩的版本不一样，两边都刷新一下');if(m.t=='full')return fail('这个房间已经有两个人了');
+  if(m.t=='lv')ui.lobby(int(m.i,0,C.LV.length-1));
+  else if(m.t=='start')ui.start(int(m.i,0,C.LV.length-1));
+  else if(m.t=='s'){if(C.G.lv!==m.g.lv||!ui.playing())return;unpack(m.g);for(const a of m.e.slice(-60))unev(a)}
+  else if(m.t=='pause')ui.pause(1);else if(m.t=='go')ui.resume(1)}
+const safe=f=>m=>{heard=performance.now();if(m&&m.t=='bye'){const k=conn;drop();try{k.close()}catch(e){}return}if(m&&typeof m=='object'&&m.t!='beat')try{f(m)}catch(e){console.warn('联机消息看不懂',e)}};
+function fail(t){const was=role;stop();ui.lost(t,was)}
+function drop(){if(closing)return;if(role=='host'){conn=null;q=[];if(C.G)C.G.ch[1].vx=C.G.ch[1].vz=0;ui.left()}else if(role=='guest')fail('和房主断开了')}
+function wire(k,f){conn=k;heard=performance.now();k.on('data',safe(m=>{if(conn===k)f(m)}));const bye=()=>{if(conn===k)drop()};k.on('close',bye);k.on('error',bye)}
+const WHY={'peer-unavailable':'找不到这个房号，看看有没有输错','browser-incompatible':'这个浏览器不支持联机，换 Chrome 或 Safari 试试'};
+const opt=()=>window.PEER_OPT||{};
+async function host(ok){stop();role='host';const my=++wait;try{await load()}catch(e){return fail('联机的文件没载入，检查 peerjs.min.js 有没有上传')}if(my!=wait)return;
+  const open=n=>{code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);const p=peer=new Peer(PRE+code,opt());p.on('open',()=>peer===p&&ok(code));
+    p.on('connection',k=>{if(up()||(conn&&!conn.dead)){k.on('open',()=>{k.send({t:'full'});setTimeout(()=>k.close(),800)});return}wire(k,hostGot)});
+    p.on('disconnected',()=>{if(peer===p&&!p.destroyed)setTimeout(()=>{if(peer===p&&!p.destroyed&&p.disconnected)p.reconnect()},2000)});
+    p.on('error',e=>{if(peer!==p)return;if(e.type=='unavailable-id'&&n<4){p.destroy();open(n+1)}else if(!p.open&&!up()&&!p.was)fail('开不了房，牵线服务暂时没反应，等一会再试')});p.on('open',()=>p.was=1)};open(0)}
+async function join(cd){stop();role='guest';code=cd;const my=++wait;try{await load()}catch(e){return fail('联机的文件没载入，检查 peerjs.min.js 有没有上传')}if(my!=wait)return;
+  const p=peer=new Peer(opt());const tm=setTimeout(()=>{if(peer===p&&!up())fail('连不上，换个网络再试，比如都用手机流量')},20000);
+  p.on('open',()=>{if(peer!==p||conn)return;const k=p.connect(PRE+cd,{reliable:true,serialization:'json'});wire(k,guestGot);k.on('open',()=>{clearTimeout(tm);k.send({t:'hi',v:VER});ui.linked()})});
+  p.on('error',e=>{if(peer!==p||up())return;clearTimeout(tm);fail(WHY[e.type]||'连不上，换个网络再试，比如都用手机流量')})}
+function stop(){closing=true;send({t:'bye'});wait++;const p=peer;peer=conn=null;role='';q=[];if(p)setTimeout(()=>{try{p.destroy()}catch(e){}},150);closing=false}
+/* 每帧叫一次：房主发现状，两边都留意对方还在不在 */
+function tick(t,quiet){if(!role)return;acc+=t;const now=performance.now();if(now-seenT>2000)heard=now;seenT=now;if(now-beat>1500){beat=now;send({t:'beat'})}
+  if(up()&&now-heard>(quiet?60000:9000)){const k=conn;drop();try{k.close()}catch(e){}return}
+  if(role=='host'&&up()&&ui.playing()&&(acc>.08||q.some(a=>a[0]=='end'))){acc=0;send({t:'s',g:pack(),e:q.splice(0)})}
+  if(role=='guest'&&C.G&&ui.playing())for(const c of C.G.ch){if(c.tx===undefined)continue;const k=Math.min(1,t*14);c.x+=(c.tx-c.x)*k;c.z+=(c.tz-c.z)*k}}
+addEventListener('pagehide',()=>send({t:'bye'}));
+return{host,join,stop,send,tick,ev,bind:o=>ui=o,get role(){return role},get code(){return code},get on(){return up()},get me(){return role=='guest'?1:0}}})();
