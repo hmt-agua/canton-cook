@@ -1,13 +1,14 @@
 底子都是真实录音，可以商用。蛋讲话是把口琴录音捏成粤语的语调做出来的，没有真人声。
 
-环境声（老街、珠江、地图），煮水、柴火、大雨、海浪、摇橹、雀鸟：
+环境声（老街、珠江、白云山、地图），山溪、煮水、柴火、大雨、海浪、摇橹、雀鸟：
   github.com/remvze/moodist 收录的录音，许可是 CC0 或 Pixabay Content License，不需要署名。
-口琴、古筝类弦乐、锣、镲、大鼓、木鱼、算盘声、铁锅：
+口琴、古筝类弦乐、锣、镲、大鼓、木鱼、竹筒声、算盘声、铁锅：
   Versilian Community Sample Library（VCSL），CC0。
 碗碟、茶盅、菜刀、炒锅：
   Freesound 的作者，经 FSD50K 和 npm 包 game-sound-effects，CC0。
 洗麻雀、铜钱、拿放：Kenney，CC0，由多次碰撞的录音叠成。
 斟茶、单车铃、水声、蒸汽、海鸥、猫、雷声、电闸、滑倒的弹簧、啵一声：
   OpenGameArt 的作者，经 npm 包 game-sound-effects，CC0。
+蝉鸣：Freesound 的 Znalac，经 ESC-50 数据集，CC0。
 鞭炮、鸭叫：Freesound 的作者，CC0。
 蛋壳裂：沿用《剥蛋壳》的录音。
