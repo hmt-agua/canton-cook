@@ -1,8 +1,8 @@
 /* 蛋定茶楼：玩法规则。这里不碰画面，可以单独在 node 里跑（见 test.js） */
 const CORE=(()=>{
 /* [名字, 要不要切] */
-const ING={cai:['菜心',1],xia:['鲜虾',1],pi:['饺皮',0],niu:['牛肉',1],fen:['河粉',0],mi:['大米',0],la:['腊肠',1],jiang:['姜',1],nai:['牛奶',0],mang:['芒果',1],xi:['西米',0],rou:['猪肉',1],bo:['菠萝',1],mian:['蛋面',0],er:['光鹅',0],tang:['蜜糖',0],mij:['米浆',0],hong:['红茶',0],ta:['挞皮',0],dan:['蛋浆',0],tuan:['面团',0],you:['牛油',1],gao:['年糕',1]};
-const CRATE={a:'cai',b:'xia',c:'pi',d:'niu',e:'fen',f:'mi',g:'la',h:'jiang',i:'nai',j:'mang',l:'xi',m:'rou',n:'bo',o:'mian',p:'er',q:'tang',r:'mij',s:'hong',t:'ta',u:'dan',v:'tuan',w:'you',x:'gao'};
+const ING={cai:['菜心',1],xia:['鲜虾',1],pi:['饺皮',0],niu:['牛肉',1],fen:['河粉',0],mi:['大米',0],la:['腊肠',1],jiang:['姜',1],nai:['牛奶',0],mang:['芒果',1],xi:['西米',0],rou:['猪肉',1],bo:['菠萝',1],mian:['蛋面',0],er:['光鹅',0],tang:['蜜糖',0],mij:['米浆',0],hong:['红茶',0],ta:['挞皮',0],dan:['蛋浆',0],tuan:['面团',0],you:['牛油',1],gao:['年糕',1],yu:['鲜鱼',1],xie:['花蟹',1],suan:['炸蒜',0]};
+const CRATE={a:'cai',b:'xia',c:'pi',d:'niu',e:'fen',f:'mi',g:'la',h:'jiang',i:'nai',j:'mang',l:'xi',m:'rou',n:'bo',o:'mian',p:'er',q:'tang',r:'mij',s:'hong',t:'ta',u:'dan',v:'tuan',w:'you',x:'gao',y:'xie',z:'suan'};
 /* need 材料，at 在哪做，cook 要多久，keep 熟了能放多久 */
 const DISH={
   cai:{n:'白灼菜心',need:['cai'],at:'P',v:'灼',price:12,cook:5,keep:12},
@@ -21,10 +21,12 @@ const DISH={
   cheong:{n:'鲜虾肠粉',need:['xia','mij'],at:'R',v:'蒸',price:22,cook:5,keep:10},
   cha:{n:'丝袜奶茶',need:['hong','nai'],at:'M',v:'拉',price:20,cook:9,keep:16},
   tat:{n:'蛋挞',need:['ta','dan'],at:'O',v:'焗',price:24,cook:10,keep:13},
-  boyau:{n:'菠萝油',need:['tuan','you'],at:'O',v:'焗',price:28,cook:11,keep:13}};
+  boyau:{n:'菠萝油',need:['tuan','you'],at:'O',v:'焗',price:28,cook:11,keep:13},
+  ching:{n:'清蒸鱼',need:['yu','jiang'],at:'S',v:'蒸',price:36,cook:9,keep:12},
+  hai:{n:'避风塘炒蟹',need:['xie','suan'],at:'W',v:'炒',price:36,cook:9,keep:11}};
 /* 每种锅：名字、煮坏了叫什么 */
 const POT={P:['汤锅','煮老了'],S:['蒸笼','蒸烂了'],W:['炒锅','糊了'],C:['砂锅','饭焦了'],F:['冰柜',''],G:['挂炉','烤焦了'],R:['肠粉炉','蒸烂了'],M:['茶炉','茶涩了'],O:['焗炉','焗焦了']};
-/* 地图：K 台面 S 蒸笼 P 汤锅 W 炒锅 C 砂锅 F 冰柜 D 干净碟 V 出菜口 N 洗碗池 B 砧板 X 垃圾桶 E 电闸，小写字母是食材筐，< > 传送带，= 马路，~ 舞狮的红毯，空格是外面，A T Z Y k 是装饰。
+/* 地图：K 台面 S 蒸笼 P 汤锅 W 炒锅 C 砂锅 F 冰柜 D 干净碟 V 出菜口 N 洗碗池 B 砧板 X 垃圾桶 E 电闸 Q 钓鱼位，小写字母是食材筐，< > 传送带，= 马路，~ 舞狮的红毯，空格是外面，A T Z Y k 是装饰。
    slide：会滑的跳板在第几行、哪几格、滑几格、隔多久 */
 const LV=[
  {n:'早茶开市',sign:'蛋定茶楼',tip:'先认认路，三道菜慢慢做',dish:['cai','jiao','he'],gap:27,wait:125,star:[110,250,380],at:[[2,3],[4,5]],map:['ASPWWDT','V.....K','V.....N','K.....K','K.BKB.K','K.....K','X.....K','ZabcdeY']},
@@ -44,12 +46,15 @@ const LV=[
  {n:'十号风球',sign:'蛋定茶楼',tip:'大风会把没在干活的蛋吹走，响哨就找活干，或者靠边站',dish:['bao','zhou','nai'],wind:18,wet:19,dark:60,gap:26,wait:140,star:[100,220,340],at:[[1,3],[5,3]],map:['APPDVVT','f.....N','g.KKK.X','b.....E','K.I.I.K','C.....S','C.KKK.S','B.....B',' hKiKK ']},
  {n:'村口盆菜',sign:'蛋家村宴',tip:'盆菜要三样材料，贵但费工。阿婆推车、街坊搭台都来凑热闹',dish:['pun','gao','siu'],cart:24,po:1,sit:20,gap:28,wait:145,star:[130,290,440],at:[[2,4],[4,6]],map:['AGGDVVT','q.....N','m.KKK.X','C.KKK.W','C.....W','=======','B.....B','a.....x',' KKbKK ']},
  {n:'花街塞车',sign:'蛋香花档',tip:'上面过车，下面过人，两边都要看',dish:['gao','he','mian'],cart:14,walk:6.5,walkZ:[5],gap:26,wait:135,star:[100,220,330],at:[[2,1],[4,6]],map:['AWWDNXT','K.....V','=======','=======','B.KKK.B','=======','P.....P','x.....o',' bdeKK ']},
- {n:'百万蛋宴',sign:'蛋定大酒楼',tip:'包租婆、起雾、搭台、猫，一次来齐。做完这关可以退休',dish:['jiao','tat','siu','pun'],vip:4,fog:36,sit:22,cat:34,gap:25,wait:140,star:[180,380,590],at:[[2,3],[4,5]],map:['AGGVVOT','q.....O','m.KKK.u','B.....t','N.K.K.D','B.....X','C.KKK.S','C.....S',' bacKK ']}];
-/* 两个世界各有哪些关，按这个顺序排。存档用的是 LV 里的位置，所以新关加在 LV 最后，顺序在这里排 */
-const WORLD=[{n:'蛋定茶楼',l:[0,1,2,3,4,5,6,12,13,14]},{n:'老广一条街',l:[7,8,9,10,11,15,16,17]}],ORD=WORLD.flatMap(w=>w.l),no=i=>ORD.indexOf(i)+1,after=i=>ORD[ORD.indexOf(i)+1];
+ {n:'百万蛋宴',sign:'蛋定大酒楼',tip:'包租婆、起雾、搭台、猫，一次来齐，先稳住再说',dish:['jiao','tat','siu','pun'],vip:4,fog:36,sit:22,cat:34,gap:25,wait:140,star:[180,380,590],at:[[2,3],[4,5]],map:['AGGVVOT','q.....O','m.KKK.u','B.....t','N.K.K.D','B.....X','C.KKK.S','C.....S',' bacKK ']},
+ {n:'渔港收网',sign:'蛋家渔港',tip:'空手站到码头边，按一下就钓鱼。海鸥会偷吃，走过去赶',dish:['zhou','ching','hai'],cat:24,gull:1,gap:27,wait:145,star:[130,280,430],at:[[2,1],[4,2]],map:['APPSSWT','V.....X','V.....N','D.K B.K','K.K K.y','f.K K.z','b.Q Q.h','B.K K.K',' K   K ']},
+ {n:'潮涨潮退',sign:'蛋家棚屋',tip:'中间两排会水浸，过不去。水退了会留下水洼，小心滑倒',dish:['cai','jiao','hai'],tide:{z:[4,5],on:19,off:8},gap:26,wait:140,star:[90,200,310],at:[[2,2],[4,6]],map:['AWWSSPT','V.....D','V.....N','K.KKK.X','.......','.......','B..K..B','a.....y',' bcKzK ']},
+ {n:'海鲜舫开宴',sign:'蛋定海鲜舫',tip:'钓鱼、海鸥、大风、滑跳板、包租婆，一次来齐。做完这关可以退休',dish:['jiao','ching','hai'],vip:4,wind:27,cat:36,gull:1,slide:{z:4,x:[1,2],d:3,every:17},gap:25,wait:140,star:[150,320,490],at:[[3,2],[3,6]],map:['AVVDNXT','S.....W','S.....W','K.KKK.K',' ..    ','B.....B','y.....z','Q.....h',' KcKbQ ']}];
+/* 三个世界各有哪些关，按这个顺序一关接一关打。存档用的是 LV 里的位置，所以新关加在 LV 最后，顺序在这里排 */
+const WORLD=[{n:'蛋定茶楼',l:[0,1,2,3,5,6,12]},{n:'老广一条街',l:[7,8,9,10,15,16,17]},{n:'珠江水上人家',l:[4,11,18,13,19,14,20]}],ORD=WORLD.flatMap(w=>w.l),no=i=>ORD.indexOf(i)+1,after=i=>ORD[ORD.indexOf(i)+1],worldOf=i=>WORLD.findIndex(w=>w.l.includes(i));
 /* 加辣：客人更急更密，麻烦来得更勤，菜熟了更快坏，钱也更多 */
-const spicy=l=>{const o={...l,gap:l.gap*.76,wait:l.wait*.74};for(const k of['wet','cat','cart','dark','lion','sit','fog','wind'])if(o[k])o[k]=o[k]/1.4;if(o.walk)o.walk/=1.25;o.star=l.star.map(v=>Math.round(v*1.35/10)*10);return o};
-const T={shift:240,cut:2.2,wash:2.4,out:1.8,mop:.9,slip:1.3,fire:9,spread:10,plates:4,lives:5,speed:3.9,belt:.8,ride:.8,lionStay:15,lionSpeed:2.2,gift:30,carSpeed:4.6,poSpeed:1.3,walkSpeed:1.25,guest:16,catStay:8,darkMax:25,hotLives:4};
+const spicy=l=>{const o={...l,gap:l.gap*.76,wait:l.wait*.74};for(const k of['wet','cat','cart','dark','lion','sit','fog','wind'])if(o[k])o[k]=o[k]/1.4;if(o.walk)o.walk/=1.25;if(o.tide)o.tide={...o.tide,on:o.tide.on/1.3};o.star=l.star.map(v=>Math.round(v*1.35/10)*10);return o};
+const T={shift:240,cut:2.2,wash:2.4,fish:2.6,out:1.8,mop:.9,slip:1.3,fire:9,spread:10,plates:4,lives:5,speed:3.9,belt:.8,ride:.8,lionStay:15,lionSpeed:2.2,gift:30,carSpeed:4.6,poSpeed:1.3,walkSpeed:1.25,guest:16,catStay:8,darkMax:25,hotLives:4};
 let G,L=LV[0],MAP=L.map.map(r=>[...r]),comp={},on=()=>{};
 const cell=(x,z)=>MAP[z]?.[x],floor=(x,z)=>{const c=cell(x,z);return c=='.'||c=='='||c=='~'},isK=s=>s.ch=='K'||s.ch=='>'||s.ch=='<';
 const at=(x,z)=>G.st.find(s=>s.x==x&&s.z==z);
@@ -58,7 +63,7 @@ function start(seed,li=0,charm=0,hot=0){L=hot?spicy(LV[li]):LV[li];MAP=L.map.map
   for(let z=0;z<MAP.length;z++)for(let x=0;x<7;x++)if(floor(x,z)&&!comp[x+','+z]){n++;const q=[[x,z]];while(q.length){const[a,b]=q.pop();if(!floor(a,b)||comp[a+','+b])continue;comp[a+','+b]=n;for(const[i,j]of N4)q.push([a+i,b+j])}}
   if(L.slide)for(const x of L.slide.x)comp[(x+L.slide.d)+','+L.slide.z]=comp[x+','+L.slide.z];
   G={lv:li,L,hot:hot?1:0,lives:hot?T.hotLives:T.lives,keep:hot?.75:1,windNext:L.wind?L.wind*.8:1e9,windD:1,rooms:n,t:0,left:T.shift,coin:0,served:0,missed:0,burnt:0,fires:0,over:0,why:'',orders:[],oid:0,next:1,rack:T.plates,dirty:0,back:[],act:0,seed:seed||Date.now()%99991,st:[],
-    cat:null,catNext:L.cat?L.cat*1.4:1e9,wet:[],wetNext:L.wet?L.wet*.8:1e9,dark:0,darkNext:L.dark?L.dark*.8:1e9,stolen:0,charm,fed:0,sitNext:L.sit?L.sit*.8:1e9,fogNext:L.fog?L.fog*.6:1e9,walk:[],wkNext:1.5,wkN:0,dk:1,dkNext:L.dock?L.dock.on:1e9,lion:null,lionNext:L.lion?L.lion*.7:1e9,mv:0,mvA:0,mvNext:L.slide?L.slide.every:1e9,cart:null,cartNext:L.cart?L.cart*.8:1e9,cartN:0,
+    cat:null,catNext:L.cat?L.cat*1.4:1e9,wet:[],wetNext:L.wet?L.wet*.8:1e9,dark:0,darkNext:L.dark?L.dark*.8:1e9,stolen:0,charm,fed:0,sitNext:L.sit?L.sit*.8:1e9,fogNext:L.fog?L.fog*.6:1e9,walk:[],wkNext:1.5,wkN:0,dk:1,dkNext:L.dock?L.dock.on:1e9,td:0,tdNext:L.tide?L.tide.on:1e9,lion:null,lionNext:L.lion?L.lion*.7:1e9,mv:0,mvA:0,mvNext:L.slide?L.slide.every:1e9,cart:null,cartNext:L.cart?L.cart*.8:1e9,cartN:0,
     ch:[0,1].map(i=>({i,x:L.at[i][0],z:L.at[i][1],dir:0,h:null,path:[],goal:null,work:null,slip:0}))};
   MAP.forEach((r,z)=>r.forEach((c,x)=>{if(!'.=~ kATZYI'.includes(c)){const s={id:G.st.length,ch:c,x,z,it:null,p:0,rm:new Set(N4.map(([a,b])=>comp[(x+a)+','+(z+b)]).filter(Boolean))};if(POT[c])s.c={in:[],s:'idle',t:0,d:null};G.st.push(s)}}));
   if(L.lion)for(const x of[2,3,4])G.st.push({id:G.st.length,ch:'L',x:-9,z:-9,lx:x,it:null,p:0,rm:new Set([1])});
@@ -66,7 +71,7 @@ function start(seed,li=0,charm=0,hot=0){L=hot?spicy(LV[li]):LV[li];MAP=L.map.map
 /* 狮子停下来的时候占住红毯中间三格 */
 function lionSit(on){const z=L.map.findIndex(r=>r[0]=='~');for(const s of G.st)if(s.ch=='L'){s.x=on?s.lx:-9;s.z=on?z:-9;MAP[z][s.lx]=on?'L':'~'}}
 const rnd=()=>(G.seed=(G.seed*48271)%2147483647)/2147483647;
-const room=c=>comp[Math.round(c.x)+','+Math.round(c.z)],side=(c,s)=>!L.dock||G.dk||(s.x<L.dock.x)==(c.x<L.dock.x),can=(c,s)=>s.rm.has(room(c))&&side(c,s);
+const room=c=>comp[Math.round(c.x)+','+Math.round(c.z)],side=(c,s)=>L.dock?!!G.dk||(s.x<L.dock.x)==(c.x<L.dock.x):!G.td||(!L.tide.z.includes(s.z)&&(s.z<L.tide.z[0])==(c.z<L.tide.z[0])),can=(c,s)=>s.rm.has(room(c))&&side(c,s);
 const wetAt=(x,z)=>G.wet.find(w=>w.x==x&&w.z==z);
 /* 从蛋现在的位置走到某个台子旁边，或者走到某块地；会绕开积水 */
 function route(c,ok){
@@ -74,8 +79,8 @@ function route(c,ok){
   while(q.length){const[x,z]=q.shift(),k=key(x,z);if(ok(x,z)){const v=d[k]+(Math.hypot(o.x-x,o.z-z)<.5&&!o.path.length?1.5:0);if(v<bd){bd=v;best=k}}
     for(const[a,b]of[...N4,[1,1],[1,-1],[-1,1],[-1,-1]]){const n=key(x+a,z+b);if(!floor(x+a,z+b)||(a&&b&&(!floor(x+a,z)||!floor(x,z+b)||wetAt(x+a,z)||wetAt(x,z+b))))continue;const v=d[k]+(a&&b?1.414:1)+(wetAt(x+a,z+b)?5:0);if(d[n]===undefined||v<d[n]-1e-6){d[n]=v;from[n]=k;q.push([x+a,z+b])}}}
   if(best===null)return null;const p=[];for(let k=best;k!=-1;k=from[k])p.unshift([k%7,k/7|0]);if(p.length>1)p.shift();return p}
-function goStation(c,s){if(c.slip>0)return;if(c.ride){c.ride.g=s;return}const p=route(c,(x,z)=>Math.abs(x-s.x)+Math.abs(z-s.z)==1);if(!p)return say(c,L.dock&&!G.dk?'跳板收起来了，等一下':'过不去，叫另一个蛋');c.work=null;c.path=p;c.goal=s}
-function goFloor(c,x,z){if(c.slip>0||c.ride)return;const p=route(c,(a,b)=>a==x&&b==z);if(!p)return say(c,L.dock&&!G.dk?'跳板收起来了，等一下':'过不去，叫另一个蛋');c.work=null;c.path=p;c.goal=null;c.mop=wetAt(x,z)||null}
+function goStation(c,s){if(c.slip>0)return;if(c.ride){c.ride.g=s;return}const p=route(c,(x,z)=>Math.abs(x-s.x)+Math.abs(z-s.z)==1);if(!p)return say(c,L.dock&&!G.dk?'跳板收起来了，等一下':G.td?'水浸，等潮退':'过不去，叫另一个蛋');c.work=null;c.path=p;c.goal=s}
+function goFloor(c,x,z){if(c.slip>0||c.ride)return;const p=route(c,(a,b)=>a==x&&b==z);if(!p)return say(c,L.dock&&!G.dk?'跳板收起来了，等一下':G.td?'水浸，等潮退':'过不去，叫另一个蛋');c.work=null;c.path=p;c.goal=null;c.mop=wetAt(x,z)||null}
 const say=(c,t)=>on('say',{c,t});
 const drop=(s,c)=>{s.it=c.h;c.h=null;on('put',{s,k:s.it.k})};
 const take=(c,it,s)=>{c.h=it;on('take',{s,k:it.k})};
@@ -113,6 +118,7 @@ function use(c,s){const h=c.h,k=s.ch;c.dir=Math.atan2(s.x-c.x,s.z-c.z);
   if(isK(s)){if(h&&!s.it)return drop(s,c);if(!h&&s.it){take(c,s.it,s);s.it=null;return}if(h)return say(c,'这里有东西了');return}
   if(k=='D'){if(!h){if(!G.rack)return say(c,G.dirty?'没干净碟了，去洗':'碟都用着呢');G.rack--;return take(c,{k:'plate',d:null},s)}if(h.k=='plate'&&!h.d){G.rack++;c.h=null;on('put',{s,k:'plate'});return}return say(c,'这里只放干净碟')}
   if(k=='N'){if(h)return say(c,'空手才能洗碗');if(!G.dirty)return say(c,'没有脏碟');c.work=s;return}
+  if(k=='Q'){if(h)return say(c,'空手才能钓鱼');c.work=s;return}
   if(k=='X'){if(!h)return;if(h.k=='plate'){if(!h.d)return say(c,'碟别丢');h.d=null}else c.h=null;on('trash',{s});return}
   if(k=='V'){if(!h||h.k!='plate'||!h.d)return say(c,'装好碟再出菜');
     const o=G.orders.find(o=>o.d==h.d&&o.vip)||G.orders.find(o=>o.d==h.d);if(!o)return say(c,'没人点'+DISH[h.d].n);
@@ -128,7 +134,10 @@ function act(c,n=near(c)){if(!n||c.slip>0||c.ride)return;c.path=[];c.goal=c.work
 /* 朋友那边发来的：离得够近才算数 */
 function actOn(c,s,w){if(w){const m=wetAt(w.x,w.z);if(m&&Math.hypot(m.x-c.x,m.z-c.z)<1.9)act(c,{w:m})}else if(s&&can(c,s)&&Math.abs(s.x-c.x)+Math.abs(s.z-c.z)<2.1)act(c,{s})}
 /* 摇杆走路：贴着台面会滑过去，快对准窄口时帮忙扶正 */
-function walk(c,dt){const n=Math.hypot(c.vx,c.vz);if(!n)return;const R=.3,f=(x,z)=>[[-R,-R],[R,-R],[-R,R],[R,R]].every(([a,b])=>floor(Math.round(x+a),Math.round(z+b))),v=T.speed*dt,ux=c.vx/n,uz=c.vz/n,X=Math.round(c.x),Z=Math.round(c.z);let ox=0,oz=0;
+const fit4=(x,z)=>[[-.3,-.3],[.3,-.3],[-.3,.3],[.3,.3]].every(([a,b])=>floor(Math.round(x+a),Math.round(z+b)));
+/* 跳板滑走、收起，或者狮子坐下时，蛋可能半个身子踩空，四个方向都推不动：把它带回最近的落脚点 */
+function settle(c,dt){if(fit4(c.x,c.z))return false;let b=null,m=1e9;for(let z=Math.round(c.z)-2;z<=Math.round(c.z)+2;z++)for(let x=Math.round(c.x)-2;x<=Math.round(c.x)+2;x++){if(!floor(x,z))continue;const X=Math.max(x-.19,Math.min(x+.19,c.x)),Z=Math.max(z-.19,Math.min(z+.19,c.z)),d=Math.hypot(X-c.x,Z-c.z);if(d<m){m=d;b=[X,Z]}}if(!b)return false;const k=Math.min(1,T.speed*1.3*dt/(m||1));c.x+=(b[0]-c.x)*k;c.z+=(b[1]-c.z)*k;return true}
+function walk(c,dt){const n=Math.hypot(c.vx,c.vz);if(!n)return;const f=fit4,v=T.speed*dt,ux=c.vx/n,uz=c.vz/n,X=Math.round(c.x),Z=Math.round(c.z);let ox=0,oz=0;
   if(f(c.x+ux*v,c.z)){c.x+=ux*v;ox=1}if(f(c.x,c.z+uz*v)){c.z+=uz*v;oz=1}
   const to=(p,q)=>Math.max(-v,Math.min(v,q-p));
   if(!ox&&Math.abs(ux)>.6&&floor(X+Math.sign(ux),Z)){const d=to(c.z,Z);if(f(c.x,c.z+d))c.z+=d}
@@ -170,7 +179,14 @@ function docks(dt){if(!L.dock)return;const w=G.dkNext;G.dkNext-=dt;if(G.dk&&w>2.
   if(!v)for(const c of G.ch)if(Math.round(c.x)==D.x&&!(Math.abs(c.x-D.x)>.499)){c.x=D.x+(c.x<D.x||(c.x==D.x&&c.i==0)?-1:1);c.z=Math.round(c.z)}
   setDock(v);G.dkNext=v?D.on:D.off;on('dock',{v:G.dk});
   for(const c of G.ch){const g=c.goal,p=c.path[c.path.length-1];if(!c.path.length)continue;c.path=[];c.goal=null;if(g)goStation(c,g);else if(p&&floor(p[0],p[1]))goFloor(c,p[0],p[1])}}
-function trouble(dt){crowd(dt);winds(dt);docks(dt);if((G.fogNext-=dt)<=0){G.fogNext=L.fog*(.8+rnd()*.4);on('fog',{})}belts(dt);carts(dt);lions(dt);guests(dt);G.mvA=Math.max(0,G.mvA-dt);if((G.mvNext-=dt)<=0){G.mvNext=L.slide.every;sway()}
+/* 潮水：中间几排定时水浸，站在里面的蛋被推到岸边；退潮留下水洼 */
+function setTide(v){G.td=v?1:0;for(const z of L.tide.z)for(let x=0;x<7;x++)if(L.map[z][x]=='.')MAP[z][x]=v?'^':'.'}
+function tides(dt){if(!L.tide)return;const w=G.tdNext,D=L.tide;G.tdNext-=dt;if(!G.td&&w>2.6&&G.tdNext<=2.6)on('tidew',{});if(G.tdNext>0)return;const v=!G.td,a=D.z[0],b=D.z[D.z.length-1];
+  if(v)for(const c of G.ch)if(c.z>a-.7&&c.z<b+.7){const up=c.z<(a+b)/2||(c.z==(a+b)/2&&c.i==0),z=up?a-1:b+1,x0=Math.round(c.x);let x=x0;for(let i=0;i<7&&!floor(x,z);i++)x=x0+(i%2?1:-1)*((i>>1)+1);c.x=x;c.z=z;c.ride=null;c.mopT=0;c.path=[];c.goal=c.work=null;on('push',{c})}
+  if(v)G.wet=G.wet.filter(w=>!D.z.includes(w.z));setTide(v);G.tdNext=v?D.off:D.on;on('tide',{v:G.td});
+  if(!v)for(let i=0;i<2&&G.wet.length<3;i++){const x=1+Math.floor(rnd()*5),z=D.z[i%D.z.length];if(!wetAt(x,z))G.wet.push({x,z})}
+  for(const c of G.ch){const g=c.goal,p=c.path[c.path.length-1];if(!c.path.length)continue;c.path=[];c.goal=null;if(g)goStation(c,g);else if(p&&floor(p[0],p[1]))goFloor(c,p[0],p[1])}}
+function trouble(dt){crowd(dt);tides(dt);winds(dt);docks(dt);if((G.fogNext-=dt)<=0){G.fogNext=L.fog*(.8+rnd()*.4);on('fog',{})}belts(dt);carts(dt);lions(dt);guests(dt);G.mvA=Math.max(0,G.mvA-dt);if((G.mvNext-=dt)<=0){G.mvNext=L.slide.every;sway()}
   if(G.cat){const s=G.cat.s;if(!s.it||usedBy(s)){on('shoo',{s});G.cat=null;G.catNext=L.cat*.6}else if((G.cat.t-=dt)<=0){if(s.it.k=='plate')G.dirty++;on('steal',{s,k:s.it.k});s.it=null;s.p=0;G.stolen++;G.cat=null;G.catNext=L.cat}}
   else if((G.catNext-=dt)<=0){const l=G.st.filter(s=>s.it&&s.ch!='>'&&s.ch!='<'&&s.it.k!='burnt'&&s.it.k!='guest'&&!(s.it.k=='plate'&&!s.it.d)&&!usedBy(s));if(l.length){G.cat={s:l[Math.floor(rnd()*l.length)],t:T.catStay};on('cat',{s:G.cat.s})}else G.catNext=1.5}
   if((G.wetNext-=dt)<=0){G.wetNext=L.wet;if(G.wet.length<3){const l=[];for(let z=1;z<MAP.length-1;z++)for(let x=1;x<6;x++)if(floor(x,z)&&floor(x,z+1)&&!wetAt(x,z)&&G.ch.every(c=>Math.hypot(c.x-x,c.z-z)>1.2))l.push({x,z});if(l.length){const w=l[Math.floor(rnd()*l.length)];G.wet.push(w);on('wet',{w})}}}
@@ -182,6 +198,7 @@ function step(dt){if(G.over)return;G.t+=dt;G.left-=dt;trouble(dt);
     if(c.ride){const q=c.ride;c.mv=0;c.x+=q.d*Math.min(dt,q.t);q.t-=dt;if(q.t<=0){c.x=q.x;c.ride=null;if(q.g)goStation(c,q.g)}continue}
     if(c.slip>0){c.slip-=dt;c.mv=0;continue}
     if(c.mopT){if(c.path.length||c.goal||c.vx||c.vz||!G.wet.includes(c.mop))c.mopT=0;else{c.mopT-=dt;if(c.mopT<=0){c.mopT=0;G.wet.splice(G.wet.indexOf(c.mop),1);c.mop=null;on('mopped',{c})}c.mv=0;continue}}
+    if(!c.path.length&&settle(c,dt)){c.mv=1;continue}
     if(c.vx||c.vz){c.path=[];c.goal=c.work=c.mop=null;walk(c,dt);c.mv=1;continue}
     let go=T.speed*dt;c.mv=0;
     while(c.path.length&&go>0){const[x,z]=c.path[0],dx=x-c.x,dz=z-c.z,l=Math.hypot(dx,dz);if(l>.01){c.dir=Math.atan2(dx,dz);c.mv=1}if(l<=go){c.x=x;c.z=z;go-=l;c.path.shift()}else{c.x+=dx/l*go;c.z+=dz/l*go;go=0}}
@@ -189,6 +206,7 @@ function step(dt){if(G.over)return;G.t+=dt;G.left-=dt;trouble(dt);
     const s=c.work;if(s){
       if(s.ch=='B'){if(!s.it||s.it.cut)c.work=null;else{const a=Math.floor(s.p*8);s.p+=dt/T.cut;if(Math.floor(s.p*8)>a)on('chop',{s,k:s.it.k});if(s.p>=1){s.it.cut=true;c.work=null;on('cut',{s})}}}
       else if(s.ch=='N'){if(!G.dirty)c.work=null;else{s.p+=dt/T.wash;if(s.p>=1){s.p=0;G.dirty--;G.rack++;on('washed',{s});if(!G.dirty)c.work=null}}}
+      else if(s.ch=='Q'){if(c.h)c.work=null;else{s.p+=dt/T.fish;if(s.p>=1){s.p=0;c.work=null;c.h={k:'yu',cut:false};on('fish',{s,c})}}}
       else if(s.c){if(s.c.s=='fire'){s.p+=dt/T.out;if(s.p>=1){s.p=0;s.c.s='bad';s.c.t=-99;c.work=null;on('out',{s})}}else if(s.c.s=='cook')s.c.t+=dt*.8;else c.work=null}}}
   for(const s of G.st)if(s.c){const q=s.c;if(q.s=='idle'||(G.dark&&q.s!='fire'))continue;q.t+=dt;
     if(q.s=='cook'&&q.t>=DISH[q.d].cook){q.s='done';q.t=0;on('done',{s})}
@@ -230,8 +248,8 @@ function plan(c){const h=c.h,o=G.ch[1-c.i],busy=s=>o.goal==s||o.work==s,P=f=>G.s
     const ok=s=>s.c&&s.ch==D0.at&&s.c.s=='idle'&&s.c.in.every(k=>D0.need.includes(k)),s=un(s=>ok(s)&&s.c.in.length)||un(ok);if(!s)continue;
     for(const k of miss(s,r.d)){if(taken[k]){taken[k]--;continue}
       const b=un(s=>s.it?.k==k);if(b){if(busy(b)||!can(c,b))continue;if(b.it.cut||!ING[k][1]){if(!can(c,s)&&both(b))continue}else if(b.ch!='B'&&!mine(s=>s.ch=='B'))continue;return R(b,b.ch=='B'&&!b.it.cut?'继续切':'拿起'+(b.it.cut?'切好的':'')+ING[k][0])}
-      const cr=P(s=>CRATE[s.ch]==k);if(cr)return R(cr,'拿'+ING[k][0]+'，做'+D0.n)}}
+      const cr=P(s=>k=='yu'?s.ch=='Q'&&!busy(s):CRATE[s.ch]==k);if(cr)return R(cr,(k=='yu'?'钓条':'拿')+ING[k][0]+'，做'+D0.n)}}
   if(G.dirty&&N&&!busy(N))return R(N,'有空，把脏碟洗了');
   const w=!G.dark&&P(s=>'WM'.includes(s.ch)&&s.c.s=='cook'&&!busy(s));if(w)return R(w,w.ch=='M'?'站在茶炉前拉茶，快一点':'站在炒锅前颠锅，熟得更快');const g=P(s=>s.it?.k=='guest'&&!busy(s));return g?R(g,'请街坊让一让'):null}
-return{fits,WORLD,ORD,no,after,near,act,actOn,walk,spicy,setDock,lionSit,slide,isK,get MAP(){return MAP},LV,ING,CRATE,DISH,POT,T,start,step,adv,use,goStation,goFloor,plan,at,floor,wetAt,shoo,stars,get G(){return G},listen:f=>on=f}})();
+return{fits,WORLD,ORD,no,after,worldOf,setTide,near,act,actOn,walk,spicy,setDock,lionSit,slide,isK,get MAP(){return MAP},LV,ING,CRATE,DISH,POT,T,start,step,adv,use,goStation,goFloor,plan,at,floor,wetAt,shoo,stars,get G(){return G},listen:f=>on=f}})();
 if(typeof module!='undefined')module.exports=CORE;
