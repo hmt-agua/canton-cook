@@ -22,8 +22,10 @@ function merge(a,b){const[n,o]=a.rev>=b.rev?[a,b]:[b,a],m=fix(JSON.parse(JSON.st
   for(const k in o.own)if(!(k in m.own))m.own[k]=o.own[k];for(const k in o.open)m.open[k]=1;for(const k in o.go)m.go[k]=Math.max(m.go[k]||0,o.go[k]);for(const k in o.gs)m.gs[k]=Math.max(m.gs[k]||0,o.gs[k]);for(const k in o.dish)m.dish[k]=Math.max(m.dish[k]||0,o.dish[k]);for(const k in o.med)m.med[k]=m.med[k]||o.med[k];for(const k of[...SUM,'max'])m.rec[k]=Math.max(m.rec[k],o.rec[k]);m.rec.since=Math.min(m.rec.since,o.rec.since);
   const seen=new Set(m.hist.map(h=>h.t));m.hist=[...m.hist,...o.hist.filter(h=>!seen.has(h.t))].sort((x,y)=>x.t-y.t).slice(-30);m.name=m.name||o.name;m.rev=Math.max(a.rev,b.rev);return m}
 /* 每关的地价：每个世界头两关送，第一个世界头三关。玩过的关都算开了 */
-const PRICE=C.WORLD.flatMap((w,k)=>w.l.map((i,n)=>[i,n<(k?2:3)?0:[[0,0,0,150,200,250,350],[0,0,250,300,350,400,500],[0,0,350,400,450,500,700],[0,0,450,500,600,700,900]][k][n]])).reduce((o,[i,p])=>(o[i]=p,o),{});
-const isOpen=(s,i)=>!PRICE[i]||!!(s.open[i]||s.lv[i]||s.hot[i]),buyLv=(s,i)=>{if(isOpen(s,i)||s.money<PRICE[i])return false;s.money-=PRICE[i];s.open[i]=1;return true};
+const PRICE=C.WORLD.flatMap((w,k)=>w.l.map((i,n)=>[i,n<(k?2:3)?0:[[0,0,0,150,200,250,350],[0,0,250,300,350,400,500],[0,0,350,400,450,500,700],[0,0,450,500,600,700,900,0]][k][n]])).reduce((o,[i,p])=>(o[i]=p,o),{});
+/* 最后一关不卖：其他关全部有星才开门 */
+const LAST=28,left=s=>C.ORD.filter(j=>j!=LAST&&!(s.lv[j]?.s||s.hot[j]?.s)).length;
+const isOpen=(s,i)=>i==LAST?!left(s):!PRICE[i]||!!(s.open[i]||s.lv[i]||s.hot[i]),buyLv=(s,i)=>{if(isOpen(s,i)||s.money<PRICE[i])return false;s.money-=PRICE[i];s.open[i]=1;return true};
 const all=s=>C.ORD.every(j=>s.lv[j]?.s||s.hot[j]?.s);
 /* ---- 称号、菜式熟练度、奖章 ---- */
 const RANK=[[0,'学徒'],[30,'帮厨'],[100,'二厨'],[250,'头厨'],[500,'镬王'],[1000,'蛋厨神']],GRADE=[[1,'学会了'],[15,'熟手'],[50,'招牌菜']];
@@ -64,5 +66,5 @@ function push(s){if(!doc)return;clearTimeout(wait);wait=setTimeout(async()=>{con
 async function cloud(get,take){try{const c=typeof window!='undefined'&&window.claude;if(!c?.use)return;const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;const d=db.doc('data/users/'+id+'/teahouse');
   const pull=async()=>{const s=await d.get();if(s.metadata?.fromCache)return false;if(s.exists){const o=fix(JSON.parse(JSON.stringify(s.data())));sent=body(o);if(o.rev!=get().rev||body(get())!=sent)await take(o)}return true};
   for(let i=0;i<4;i++){if(await pull()){doc=d;push(get());document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull().catch(()=>{})});return}await new Promise(r=>setTimeout(r,3000*(i+1)))}}catch(e){}}
-return{PRICE,isOpen,buyLv,all,fix,merge,load,put,cloud,add,check,today,tasks,streak,step,stars,kinds,code,decode,day,RANK,GRADE,MED,PRIZE,TASK,get bad(){return bad},get online(){return !!doc}}})();
+return{LAST,left,PRICE,isOpen,buyLv,all,fix,merge,load,put,cloud,add,check,today,tasks,streak,step,stars,kinds,code,decode,day,RANK,GRADE,MED,PRIZE,TASK,get bad(){return bad},get online(){return !!doc}}})();
 if(typeof module!='undefined')module.exports=REC;
